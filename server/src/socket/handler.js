@@ -19,9 +19,11 @@ export async function registerSocketHandlers(io, registry) {
 
     registry.register(clientId, socket);
 
-    socket.on("file-chunk", ({ transferId, index, data }) => {
+    socket.on("file-chunk", ({ transferId, _index, data }) => {
       const pending = registry.pendingDownloads.get(transferId);
-      if (!pending) return;
+      if (!pending) {
+        return;
+      }
 
       pending.writeStream.write(data);
       pending.chunksReceived++;
@@ -29,7 +31,9 @@ export async function registerSocketHandlers(io, registry) {
 
     socket.on("file-complete", ({ transferId, totalChunks, checksum }) => {
       const pending = registry.pendingDownloads.get(transferId);
-      if (!pending) return;
+      if (!pending) {
+        return;
+      }
 
       pending.writeStream.end(() => {
         registry.pendingDownloads.delete(transferId);
@@ -44,14 +48,16 @@ export async function registerSocketHandlers(io, registry) {
 
     socket.on("file-error", ({ transferId, message }) => {
       const pending = registry.pendingDownloads.get(transferId);
-      if (!pending) return;
+      if (!pending) {
+        return;
+      }
 
       pending.writeStream.destroy();
       registry.pendingDownloads.delete(transferId);
       pending.reject(new Error(`Client error: ${message}`));
     });
 
-    socket.on("disconnect", (reason) => {
+    socket.on("disconnect", (_reason) => {
       registry.unregister(clientId);
 
       for (const [transferId, pending] of registry.pendingDownloads) {
