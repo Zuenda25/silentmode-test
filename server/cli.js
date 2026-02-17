@@ -1,5 +1,5 @@
 const clientId = process.argv[2];
-const serverUrl = process.argv[3] || "http://localhost:3000";
+const serverUrl = process.argv[3] || "http://localhost:3100";
 
 if (!clientId) {
   console.error("Usage: node cli.js <clientId> [serverUrl]");

@@ -1,9 +1,6 @@
 import { mkdir } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DOWNLOADS_DIR = path.resolve(__dirname, "../../downloads");
+import { DOWNLOADS_DIR } from "../utils/constants.js";
 
 export async function registerSocketHandlers(io, registry) {
   await mkdir(DOWNLOADS_DIR, { recursive: true });

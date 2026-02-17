@@ -3,10 +3,9 @@ import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DOWNLOADS_DIR = path.resolve(__dirname, "../../downloads");
+import { DOWNLOADS_DIR, TRANSFER_TIMEOUT_MS } from "../utils/constants.js";
+import { success, error } from "../utils/response.js";
 
 export const downloadRouter = Router();
 
@@ -16,8 +15,7 @@ downloadRouter.get("/download/:clientId", async (req, res) => {
 
   const clientEntry = registry.get(clientId);
   if (!clientEntry) {
-    return res.status(404).json({
-      error: `Client '${clientId}' is not connected`,
+    return error(res, `Client '${clientId}' is not connected`, 404, {
       connectedClients: registry.getAll(),
     });
   }
@@ -34,7 +32,7 @@ downloadRouter.get("/download/:clientId", async (req, res) => {
       writeStream.destroy();
       registry.pendingDownloads.delete(transferId);
       reject(new Error("Transfer timed out after 5 minutes"));
-    }, 5 * 60 * 1000);
+    }, TRANSFER_TIMEOUT_MS);
 
     registry.pendingDownloads.set(transferId, {
       resolve: (result) => {
@@ -56,19 +54,19 @@ downloadRouter.get("/download/:clientId", async (req, res) => {
 
   try {
     const result = await transferPromise;
-    res.json({
-      success: true,
-      message: `File downloaded from client '${clientId}'`,
+    return success(res, `File downloaded from client '${clientId}'`, {
       filePath: result.filePath,
       chunks: result.chunksReceived,
       checksum: result.checksum,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return error(res, err.message);
   }
 });
 
 downloadRouter.get("/clients", (req, res) => {
   const registry = req.app.get("clientRegistry");
-  res.json({ clients: registry.getAll() });
+  return success(res, "Connected clients retrieved", {
+    clients: registry.getAll(),
+  });
 });
